@@ -12,4 +12,4 @@ http.createServer((req, res) => {
     if (err) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }).end(data);
   });
-}).listen(port, host, () => console.log(`Pandadoku: http://localhost:${port}`));
+}).listen(port, host, () => console.log(`Koaladoku: http://localhost:${port}`));

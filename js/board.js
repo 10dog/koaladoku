@@ -5,7 +5,7 @@
   const { INK, REGIONS, PATTERNS, mix, canvas, faces } = window.Art;
   const CELL = 24, FRAME = 3, DOUBLE_TAP_MS = 320;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const ease = { // overshooting pop used by pandas and X's
+  const ease = { // overshooting pop used by koalas and X's
     back: (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2),
   };
 
@@ -19,12 +19,12 @@
       setInterval(() => this.idleBlink(), 2600);
     }
 
-    load(puzzle, colorOf, marks, pandas) {
-      Object.assign(this, { n: puzzle.n, regions: puzzle.regions, colorOf, marks, pandas });
+    load(puzzle, colorOf, marks, koalas) {
+      Object.assign(this, { n: puzzle.n, regions: puzzle.regions, colorOf, marks, koalas });
       this.anims.clear(); this.bits = []; this.hint = this.error = null; this.happy = false;
       this.cursor = Math.min(Math.max(this.cursor, -1), puzzle.n * puzzle.n - 1);
       this.stroke = this.lastTap = null;
-      this.art = pandas && colorOf.map((ci) => window.Art.makeX(mix(REGIONS[ci].color, INK, 0.82), mix(REGIONS[ci].color, '#FFFFFF', 0.55)));
+      this.art = koalas && colorOf.map((ci) => window.Art.makeX(mix(REGIONS[ci].color, INK, 0.82), mix(REGIONS[ci].color, '#FFFFFF', 0.55)));
       this.paintBase();
     }
     get size() { return this.n * CELL + FRAME * 2; }
@@ -87,7 +87,7 @@
     showError(cell, related) { this.error = { cell, related, start: performance.now() }; this.redraw(); }
     celebrate() {
       this.happy = true;
-      this.pandas.slice().sort((a, b) => a - b).forEach((c, i) => this.animate(c, 'hop', i * 80));
+      this.koalas.slice().sort((a, b) => a - b).forEach((c, i) => this.animate(c, 'hop', i * 80));
       if (calm.matches) return;
       const t = performance.now();
       for (let i = 0; i < 70; i++) {
@@ -96,8 +96,8 @@
       this.redraw();
     }
     idleBlink() {
-      if (!this.pandas || !this.pandas.length || this.happy || document.hidden || !this.el.offsetParent) return;
-      const c = this.pandas[Math.floor(Math.random() * this.pandas.length)];
+      if (!this.koalas || !this.koalas.length || this.happy || document.hidden || !this.el.offsetParent) return;
+      const c = this.koalas[Math.floor(Math.random() * this.koalas.length)];
       if (!this.anims.has(c)) this.animate(c, 'blink');
     }
 
@@ -132,9 +132,9 @@
 
       for (let c = 0; c < n * n; c++) {
         const a = this.anims.get(c), t = a ? (now - a.start) / 1000 : 0;
-        if (this.pandas.includes(c)) {
+        if (this.koalas.includes(c)) {
           let sx = 1, sy = 1, dy = 0, face = this.happy ? faces.happy : faces.calm, done = true;
-          if (a && a.type === 'panda' && t < 0.42) { // drop in, squash, settle
+          if (a && a.type === 'koala' && t < 0.42) { // drop in, squash, settle
             done = false;
             if (t < 0.16) { sx = sy = 0.4 + 0.6 * (t / 0.16); dy = -9 * (1 - (t / 0.16) ** 2); }
             else { const w = Math.sin(((t - 0.16) / 0.26) * Math.PI * 2) * 0.2 * (1 - (t - 0.16) / 0.26); sx = 1 + w; sy = 1 - w; }

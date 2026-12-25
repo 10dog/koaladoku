@@ -1,6 +1,6 @@
 /* Puzzle engine: seeded generator, uniqueness solver and human-style logic solver.
  * Pure logic with no DOM, so it runs in both the browser and Node.
- * A puzzle is { n, regions: number[n*n], solution: number[n] (column of the panda in each row) }. */
+ * A puzzle is { n, regions: number[n*n], solution: number[n] (column of the koala in each row) }. */
 (function (root) {
   'use strict';
 
@@ -88,22 +88,22 @@
     return { n, regions, units, attacks };
   }
 
-  /** Solver state. `cand[c]` = 1 while a panda could still go in c. */
-  function makeState(info, pandas = [], excluded = []) {
-    const st = { cand: new Uint8Array(info.n * info.n).fill(1), pandas: [] };
+  /** Solver state. `cand[c]` = 1 while a koala could still go in c. */
+  function makeState(info, koalas = [], excluded = []) {
+    const st = { cand: new Uint8Array(info.n * info.n).fill(1), koalas: [] };
     for (const c of excluded) st.cand[c] = 0;
-    for (const c of pandas) placeIn(info, st, c);
+    for (const c of koalas) placeIn(info, st, c);
     return st;
   }
   function placeIn(info, st, c) {
-    st.pandas.push(c);
+    st.koalas.push(c);
     st.cand[c] = 0;
     for (let b = 0; b < st.cand.length; b++) if (info.attacks[c][b]) st.cand[b] = 0;
   }
   function openUnits(info, st) {
     const out = [];
     for (const u of info.units) {
-      if (u.cells.some((c) => st.pandas.includes(c))) continue;
+      if (u.cells.some((c) => st.koalas.includes(c))) continue;
       out.push({ kind: u.kind, id: u.id, cells: u.cells, open: u.cells.filter((c) => st.cand[c]) });
     }
     return out;
@@ -188,27 +188,27 @@
   function logicSolve(info) {
     const st = makeState(info);
     let score = 0, hardest = 0;
-    while (st.pandas.length < info.n) {
+    while (st.koalas.length < info.n) {
       const step = nextStep(info, st);
       if (!step || step.dead) return { ok: false, score, hardest };
       score += step.weight;
       hardest = Math.max(hardest, step.weight);
       applyStep(info, st, step);
     }
-    return { ok: true, score, hardest, pandas: st.pandas };
+    return { ok: true, score, hardest, koalas: st.koalas };
   }
 
-  /** Why is a panda at `cell` impossible given the pandas on the board?
-   *  { kind:'conflict', type, panda } or { kind:'dead', unit, far }. */
-  function explainWrong(info, pandas, cell) {
+  /** Why is a koala at `cell` impossible given the koalas on the board?
+   *  { kind:'conflict', type, koala } or { kind:'dead', unit, far }. */
+  function explainWrong(info, koalas, cell) {
     const { n, regions } = info;
-    for (const p of pandas) {
+    for (const p of koalas) {
       if (!info.attacks[cell][p]) continue;
       const dr = Math.abs(Math.floor(p / n) - Math.floor(cell / n)), dc = Math.abs((p % n) - (cell % n));
       const type = regions[p] === regions[cell] ? 'region' : dr === 0 ? 'row' : dc === 0 ? 'col' : 'touch';
-      return { kind: 'conflict', type, panda: p };
+      return { kind: 'conflict', type, koala: p };
     }
-    const st = makeState(info, pandas);
+    const st = makeState(info, koalas);
     placeIn(info, st, cell);
     for (let i = 0; i < 300; i++) {
       const step = nextStep(info, st);
@@ -235,7 +235,7 @@
     return cols;
   }
 
-  /** Grow one region out of each panda; uneven weights give a mix of tiny and sprawling shapes. */
+  /** Grow one region out of each koala; uneven weights give a mix of tiny and sprawling shapes. */
   function growRegions(n, solution, rng) {
     const regions = new Array(n * n).fill(-1);
     const weight = range(n).map(() => 0.08 + rng() * rng());
@@ -256,7 +256,7 @@
   }
 
   /** Reshape regions until `solution` is the only one: hand one tile of each rival solution to
-   *  a neighbouring region, which puts two of the rival's pandas in one colour. */
+   *  a neighbouring region, which puts two of the rival's koalas in one colour. */
   function makeUnique(n, regions, solution, rng) {
     const main = solution.join();
     for (let tries = 0; tries < 150; tries++) {
@@ -299,7 +299,7 @@
   const LEVEL_SEEDS = [40135, 40877, 40173, 50346, 51126, 50274, 51330, 51474, 60546, 60082, 60716, 61008, 60428, 60913, 70736, 70255, 71375, 70189, 70949, 70273, 81048, 80134, 81020, 81487, 80106, 91228, 90267, 90181, 90688, 90078];
 
   const level = (num) => generate(LEVEL_SIZES[num - 1], LEVEL_SEEDS[num - 1]);
-  /** Daily: 7x7, skipping boards with giveaway one-tile regions or a trivial solve. */
+  /** Daily (the seed text predates the rename; changing it would change every board): 7x7, skipping boards with giveaway one-tile regions or a trivial solve. */
   function daily(dateKey) {
     for (let i = 0; ; i++) {
       const p = generate(7, hash('pandadoku-daily-' + dateKey + '-' + i));

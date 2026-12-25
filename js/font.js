@@ -87,7 +87,7 @@
     const cmapSub = [...many(u16, 4, 16 + segs * 8, 0, segs * 2, pow * 2, Math.log2(pow), (segs - pow) * 2),
       ...many(u16, ...codes, 0xffff), ...u16(0), ...many(u16, ...codes, 0xffff),
       ...codes.flatMap((c, i) => u16(i + 1 - c)), ...u16(1), ...new Array(segs * 2).fill(0)];
-    const names = [[1, 'Pandadoku'], [2, bold ? 'Bold' : 'Regular'], [4, 'Pandadoku'], [6, 'Pandadoku']];
+    const names = [[1, 'Koaladoku'], [2, bold ? 'Bold' : 'Regular'], [4, 'Koaladoku'], [6, 'Koaladoku']];
     let strs = [];
     const recs = names.flatMap(([id, s]) => {
       const b = [...s].flatMap((c) => u16(c.charCodeAt(0))), r = many(u16, 3, 1, 0x409, id, b.length, strs.length);
@@ -124,7 +124,7 @@
   }
 
   for (const bold of [false, true]) {
-    try { document.fonts.add(new FontFace('Pandadoku', buildFont(bold), { weight: bold ? '700' : '400' })); }
+    try { document.fonts.add(new FontFace('Koaladoku', buildFont(bold), { weight: bold ? '700' : '400' })); }
     catch (err) { console.warn('Pixel font unavailable, using fallback', err); }
   }
   window.PixelFont = { boldColumns };

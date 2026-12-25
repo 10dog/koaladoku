@@ -27,7 +27,7 @@ function check(name, make, wantN) {
   if (bruteCount(n, regions) !== 1) bad.push('not unique');
   if (E.solve(n, regions, 2).join('|') !== solution.join()) bad.push('solver disagrees');
   const logic = E.logicSolve(E.analyse(n, regions));
-  if (!logic.ok || logic.pandas.some((c) => solution[Math.floor(c / n)] !== c % n)) bad.push('needs guessing');
+  if (!logic.ok || logic.koalas.some((c) => solution[Math.floor(c / n)] !== c % n)) bad.push('needs guessing');
   if (make().regions.join() !== regions.join()) bad.push('not deterministic');
   if (bad.length) { failures++; console.log('FAIL', name, bad.join(', ')); }
   return { p, ms, ok: !bad.length };

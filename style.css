@@ -7,7 +7,7 @@
 html, body { height: 100%; }
 body {
   background: var(--cream); color: var(--ink);
-  font: 400 16px/1.25 Pandadoku, ui-rounded, 'Trebuchet MS', sans-serif;
+  font: 400 16px/1.25 Koaladoku, ui-rounded, 'Trebuchet MS', sans-serif;
   -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   user-select: none; -webkit-user-select: none; overscroll-behavior: none;
 }

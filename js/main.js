@@ -6,12 +6,16 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'pandadoku:v1';
+  const STORE = 'koaladoku:v1';
   const fresh = () => ({ settings: { autoX: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE));
+    let raw = JSON.parse(localStorage.getItem(STORE));
+    if (!raw) { // carry progress over from when this game was Pandadoku
+      raw = JSON.parse(localStorage.getItem('pandadoku:v1'));
+      if (isObj(raw) && isObj(raw.resume)) for (const r of Object.values(raw.resume)) if (isObj(r)) r.koalas = r.pandas;
+    }
     if (isObj(raw)) {
       for (const k of Object.keys(save)) if (isObj(raw[k])) Object.assign(save[k], raw[k]);
     }
@@ -69,26 +73,26 @@
     if (restart) delete save.resume[key];
     const r = save.resume[key];
     const right = (c) => Number.isInteger(c) && puzzle.solution[Math.floor(c / n)] === c % n;
-    const ok = isObj(r) && Array.isArray(r.marks) && r.marks.length === n * n && Array.isArray(r.pandas) && r.pandas.every(right) && r.pandas.length < n && r.lives > 0;
+    const ok = isObj(r) && Array.isArray(r.marks) && r.marks.length === n * n && Array.isArray(r.koalas) && r.koalas.every(right) && r.koalas.length < n && r.lives > 0;
     clearTimeout(game && game.timer);
     game = {
       key, puzzle, n, info: E.analyse(n, puzzle.regions), colorOf: pickColors(puzzle), daily: key.startsWith('daily:'),
-      marks: ok ? r.marks.map((v) => (v ? 1 : 0)) : new Array(n * n).fill(0), pandas: ok ? r.pandas.slice() : [],
+      marks: ok ? r.marks.map((v) => (v ? 1 : 0)) : new Array(n * n).fill(0), koalas: ok ? r.koalas.slice() : [],
       lives: ok ? r.lives : LIVES, autos: ok ? r.autos : AUTOS, score: ok ? r.score : 0, streak: 0,
       history: [], stroke: null, over: false, timer: 0,
     };
     board.patterns = save.settings.patterns;
-    board.load(puzzle, game.colorOf, game.marks, game.pandas);
+    board.load(puzzle, game.colorOf, game.marks, game.koalas);
     board.locked = false;
     dialog.close();
     show('game');
     renderGame();
-    say(game.pandas.length || game.marks.some(Boolean) ? 'Welcome back!' : 'Tap for X. Double tap for a panda.');
+    say(game.koalas.length || game.marks.some(Boolean) ? 'Welcome back!' : 'Tap for X. Double tap for a koala.');
   }
   function saveGame() {
-    const { key, marks, pandas, lives, autos, score } = game;
+    const { key, marks, koalas, lives, autos, score } = game;
     for (const k of Object.keys(save.resume)) if (k.startsWith('daily:') && k !== key && k !== 'daily:' + today()) delete save.resume[k];
-    save.resume[key] = { marks, pandas, lives, autos, score };
+    save.resume[key] = { marks, koalas, lives, autos, score };
     persist();
   }
 
@@ -102,7 +106,7 @@
   /** One tile of the current stroke. */
   function paint(cell) {
     const s = game.stroke;
-    if (!s || game.pandas.includes(cell)) return;
+    if (!s || game.koalas.includes(cell)) return;
     if (s.add === null) s.add = !game.marks[cell]; // the first tile decides: add or remove
     if (!!game.marks[cell] === s.add) return;
     s.changes.push({ cell, was: game.marks[cell] });
@@ -116,8 +120,8 @@
   }
   function revert(changes) {
     for (const { cell, was } of changes) {
-      const autoKept = !was && save.settings.autoX && game.pandas.some((p) => game.info.attacks[p][cell]);
-      if (!game.pandas.includes(cell) && !autoKept) setMark(cell, was);
+      const autoKept = !was && save.settings.autoX && game.koalas.some((p) => game.info.attacks[p][cell]);
+      if (!game.koalas.includes(cell) && !autoKept) setMark(cell, was);
     }
   }
   function undo() {
@@ -126,22 +130,22 @@
     while (game.history.length) {
       const changes = game.history.pop(), before = game.marks.join();
       revert(changes);
-      if (game.marks.join() !== before) { Sound.play('undo'); break; } // skip strokes that a panda already replaced
+      if (game.marks.join() !== before) { Sound.play('undo'); break; } // skip strokes that a koala already replaced
     }
     saveGame(); renderActions();
   }
 
-  function autoMark(panda) {
+  function autoMark(koala) {
     const { n, info } = game;
     for (let c = 0; c < n * n; c++) {
-      if (!info.attacks[panda][c] || game.marks[c] || game.pandas.includes(c)) continue;
-      const far = Math.max(Math.abs((c % n) - (panda % n)), Math.abs(Math.floor(c / n) - Math.floor(panda / n)));
+      if (!info.attacks[koala][c] || game.marks[c] || game.koalas.includes(c)) continue;
+      const far = Math.max(Math.abs((c % n) - (koala % n)), Math.abs(Math.floor(c / n) - Math.floor(koala / n)));
       setMark(c, 1, 120 + far * 45);
     }
   }
 
   function tryPlace(cell, fromKeyboard) {
-    if (game.over || game.pandas.includes(cell)) return;
+    if (game.over || game.koalas.includes(cell)) return;
     if (!fromKeyboard && game.history.length) { // take back the X the first tap toggled
       const last = game.history[game.history.length - 1];
       if (last.length === 1 && last[0].cell === cell) revert(game.history.pop());
@@ -149,29 +153,29 @@
     clearHint();
     if (game.puzzle.solution[Math.floor(cell / game.n)] === cell % game.n) {
       game.streak++;
-      placePanda(cell, 100 + 25 * (game.streak - 1));
+      placeKoala(cell, 100 + 25 * (game.streak - 1));
     } else mistake(cell);
   }
 
-  function placePanda(cell, points) {
+  function placeKoala(cell, points) {
     game.marks[cell] = 0;
-    game.pandas.push(cell);
+    game.koalas.push(cell);
     game.score += points;
-    board.animate(cell, 'panda');
-    Sound.play('panda');
+    board.animate(cell, 'koala');
+    Sound.play('koala');
     if (save.settings.autoX) autoMark(cell);
-    const done = game.pandas.length === game.n;
-    say(done ? 'Every panda is home!' : points ? '+' + points + (game.streak > 1 ? '  Streak x' + game.streak + '!' : '') : 'A panda moved in!');
+    const done = game.koalas.length === game.n;
+    say(done ? 'Every koala is home!' : points ? '+' + points + (game.streak > 1 ? '  Streak x' + game.streak + '!' : '') : 'A koala moved in!');
     if (done) win(); else saveGame();
     renderGame(game.puzzle.regions[cell]);
   }
 
   function mistake(cell) {
-    const why = E.explainWrong(game.info, game.pandas, cell), reg = game.puzzle.regions[cell];
+    const why = E.explainWrong(game.info, game.koalas, cell), reg = game.puzzle.regions[cell];
     let text, related;
     if (why.kind === 'conflict') {
-      related = [why.panda];
-      text = { region: `${cap(colorName(reg))} already has a panda.`, row: 'This row already has a panda.', col: 'This column already has a panda.', touch: 'Pandas cannot touch.' }[why.type];
+      related = [why.koala];
+      text = { region: `${cap(colorName(reg))} already has a koala.`, row: 'This row already has a koala.', col: 'This column already has a koala.', touch: 'Koalas cannot touch.' }[why.type];
     } else {
       related = why.unit ? why.unit.cells : [];
       text = !why.unit ? 'That leads to a dead end.' : why.far ? `Later on, ${unitName(why.unit)} would run out of room.` : `That leaves no room for ${unitName(why.unit)}.`;
@@ -205,19 +209,19 @@
   }
 
   // ---------- helpers for the player ----------
-  /** Next deduction from what the player can see: pandas plus their own (correct) X's. */
+  /** Next deduction from what the player can see: koalas plus their own (correct) X's. */
   function deduce() {
-    const { info, marks, pandas, puzzle, n } = game;
+    const { info, marks, koalas, puzzle, n } = game;
     const isHome = (c) => puzzle.solution[Math.floor(c / n)] === c % n;
     const wrongX = marks.findIndex((m, c) => m && isHome(c));
-    const st = E.makeState(info, pandas, marks.flatMap((m, c) => (m && !isHome(c) ? [c] : [])));
+    const st = E.makeState(info, koalas, marks.flatMap((m, c) => (m && !isHome(c) ? [c] : [])));
     return { wrongX, st, step: E.nextStep(info, st) };
   }
 
   function hintText(step) {
     const [u, v] = step.units, names = step.units.map(unitName);
     if (step.rule === 'single') return `Only one spot left in ${names[0]}.`;
-    if (step.rule === 'starves') return `A panda here would leave no room for ${names[0]}.`;
+    if (step.rule === 'starves') return `A koala here would leave no room for ${names[0]}.`;
     const regs = step.units.filter((x) => x.kind === 'region'), lines = step.units.filter((x) => x.kind !== 'region');
     if (step.rule === 'regionsInLines') {
       if (step.units.length === 2) return `${cap(unitName(u))} only fits in ${unitName(v)}, so X the rest.`;
@@ -234,10 +238,10 @@
     if (wrongX >= 0) {
       const cells = game.info.units[game.puzzle.regions[wrongX]].cells;
       board.setHint({ action: 'place', cells: [wrongX], because: cells });
-      say('This X is a mix-up. A panda lives here!', 'hint');
+      say('This X is a mix-up. A koala lives here!', 'hint');
       return;
     }
-    if (!step || step.dead) { say('You have marked everything you can. Place a panda!', 'hint'); return; }
+    if (!step || step.dead) { say('You have marked everything you can. Place a koala!', 'hint'); return; }
     board.setHint(step);
     say(hintText(step), 'hint');
   }
@@ -247,14 +251,14 @@
     clearHint();
     const { st } = deduce();
     let cell = -1;
-    for (let i = 0; i < 400 && cell < 0; i++) { // whichever panda logic would reach next
+    for (let i = 0; i < 400 && cell < 0; i++) { // whichever koala logic would reach next
       const step = E.nextStep(game.info, st);
       if (!step || step.dead) break;
       if (step.action === 'place') cell = step.cells[0]; else E.applyStep(game.info, st, step);
     }
-    if (cell < 0) cell = game.puzzle.solution.map((c, r) => r * game.n + c).find((c) => !game.pandas.includes(c));
+    if (cell < 0) cell = game.puzzle.solution.map((c, r) => r * game.n + c).find((c) => !game.koalas.includes(c));
     game.autos--;
-    placePanda(cell, 0);
+    placeKoala(cell, 0);
   }
 
   // ---------- rendering ----------
@@ -279,15 +283,15 @@
     $('#title').textContent = game.daily ? 'Daily' : 'Level ' + game.key;
     $('#score').textContent = game.score;
     $('#lives').replaceChildren(...[0, 1, 2].map((i) => {
-      const gone = i >= game.lives, el = A.show(gone ? A.snapped : A.bamboo, wide() ? 3 : 1.5, gone && i === game.lives && board.error ? 'snap' : '');
+      const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 3 : 1.5, gone && i === game.lives && board.error ? 'snap' : '');
       return el;
     }));
     $('#lives').setAttribute('aria-label', game.lives + ' of 3 lives left');
     $('#progress').replaceChildren(...game.colorOf.map((ci, id) => {
-      const solved = game.pandas.some((c) => game.puzzle.regions[c] === id);
+      const solved = game.koalas.some((c) => game.puzzle.regions[c] === id);
       return A.show(solved ? A.faces[game.over && game.lives ? 'happy' : 'calm'] : A.silhouette(ci, save.settings.patterns), s, id === popped ? 'pop' : '');
     }));
-    $('#progress').setAttribute('aria-label', `${game.pandas.length} of ${game.n} pandas placed`);
+    $('#progress').setAttribute('aria-label', `${game.koalas.length} of ${game.n} koalas placed`);
     renderActions();
     layout();
   }
@@ -324,7 +328,7 @@
     for (const n of [...new Set(E.LEVEL_SIZES)]) {
       const cells = E.LEVEL_SIZES.flatMap((s, i) => (s === n ? [i + 1] : [])).map((num) => {
         const rec = save.levels[num], locked = num > max;
-        const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.bamboo : A.snapped, 1)) : []));
+        const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.leaf : A.dry, 1)) : []));
         return h('button', {
           class: 'level' + (rec ? ' done' : '') + (num === max && !rec ? ' next' : ''), type: 'button', disabled: locked,
           'aria-label': `Level ${num}${locked ? ', locked' : rec ? ', done, best ' + rec.score : ''}`, on: press(() => start(String(num))),
@@ -357,7 +361,7 @@
       persist(); goHome();
     });
     open('Settings', [
-      row('autoX', "Auto-draw X's", 'Placing a panda fills in its X marks.'),
+      row('autoX', "Auto-draw X's", 'Placing a koala fills in its X marks.'),
       row('sound', 'Sound FX', 'Woodblocks and chiptune.'),
       row('patterns', 'Colorblind Patterns', 'Adds a pixel pattern to each color.'),
       $('#game').hidden ? reset : null,
@@ -367,23 +371,23 @@
     Sound.enabled = save.settings.sound;
     if (!game || $('#game').hidden) return;
     if (changed === 'patterns') { board.patterns = save.settings.patterns; board.paintBase(); renderGame(); }
-    if (changed === 'autoX' && save.settings.autoX && !game.over) { game.pandas.forEach(autoMark); saveGame(); }
+    if (changed === 'autoX' && save.settings.autoX && !game.over) { game.koalas.forEach(autoMark); saveGame(); }
   }
 
   function winDialog() {
     const num = +game.key, last = !game.daily && num === LEVELS, stat = (k, v) => h('div', {}, h('span', {}, k), h('b', {}, String(v)));
     open(game.daily ? 'Daily complete!' : last ? 'All 30 done!' : 'Level clear!', [
       h('div', { class: 'hero' }, A.show(A.mascot({ breath: 0, blink: false, ear: 0, happy: true }), 3, 'pop')),
-      h('div', { class: 'lives' }, ...[0, 1, 2].map((i) => A.show(i < game.lives ? A.bamboo : A.snapped, 3))),
+      h('div', { class: 'lives' }, ...[0, 1, 2].map((i) => A.show(i < game.lives ? A.leaf : A.dry, 3))),
       h('div', { class: 'stats' }, stat('Score', game.score), stat('Best', (game.daily ? save.daily[game.key.slice(6)] : save.levels[num]).score)),
       game.daily || last ? null : button('Next Level', 'green big', () => start(String(num + 1)), 'play'),
       h('div', { class: 'pair' }, button('Replay', 'cream', () => start(game.key, true), 'undo'), button('Home', 'pink', goHome)),
     ].filter(Boolean), { closable: false, escape: goHome });
   }
   function loseDialog() {
-    open('Out of bamboo!', [
+    open('Out of gum leaves!', [
       h('div', { class: 'hero' }, A.show(A.faces.sad, 5, 'pop')),
-      h('div', { class: 'lives' }, ...[0, 1, 2].map(() => A.show(A.snapped, 3))),
+      h('div', { class: 'lives' }, ...[0, 1, 2].map(() => A.show(A.dry, 3))),
       h('p', { class: 'center' }, 'Take a breath and give it another go.'),
       button('Retry', 'green big', () => start(game.key, true), 'undo'),
       button('Home', 'cream', goHome),
@@ -409,10 +413,10 @@
     drawn = key;
     pen.clearRect(0, 0, stage.width, stage.height);
     pen.drawImage(A.scene, 0, 0);
-    pen.drawImage(A.mascot(pose), 34, 14 - lift);
+    pen.drawImage(A.mascot(pose), 34, 12 - lift);
   }
   setInterval(drawMascot, 100);
-  $('#pet').addEventListener('click', () => { hop = 12; Sound.play('panda'); });
+  $('#pet').addEventListener('click', () => { hop = 12; Sound.play('koala'); });
 
   // ---------- wiring ----------
   const board = new window.Board($('#board'), {

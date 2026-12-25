@@ -1,7 +1,7 @@
 {
-  "name": "pandadoku",
+  "name": "koaladoku",
   "version": "1.0.0",
   "private": true,
-  "description": "Cozy pixel-art logic puzzle with pandas",
+  "description": "Cozy pixel-art logic puzzle with koalas",
   "scripts": { "start": "node serve.js", "verify": "node verify.js" }
 }

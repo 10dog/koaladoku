@@ -1,4 +1,4 @@
-# Pandadoku
+# Koaladoku
 
 Plain HTML/CSS/JS, no dependencies. Double-click `index.html`, or run `npm start` and open http://localhost:5173.
 To play on a phone on the same Wi-Fi: `node serve.js --lan`, then open `http://<your PC's IP>:5173`.
