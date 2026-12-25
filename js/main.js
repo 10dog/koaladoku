@@ -6,7 +6,7 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'koaladoku:v1', VERSION = 'v1.4';
+  const STORE = 'koaladoku:v1', VERSION = 'v1.5';
   const fresh = () => ({ settings: { autoX: false, swipeLine: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
@@ -487,4 +487,48 @@
   applySettings();
   show('home');
   drawMascot();
+
+  // ---------- standalone PWA install ----------
+  const installBtn = $('#install-btn');
+  if (installBtn) {
+    installBtn.prepend(A.show(A.icon('install'), 1.1));
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    const isStandalone = () => standaloneQuery.matches || window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let deferredInstall = null;
+    const updateInstallBtn = () => { installBtn.hidden = isStandalone() || (!deferredInstall && !isIOS); };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      updateInstallBtn();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstall = null;
+      updateInstallBtn();
+    });
+    if (standaloneQuery.addEventListener) standaloneQuery.addEventListener('change', updateInstallBtn);
+    installBtn.addEventListener('click', press(async () => {
+      if (deferredInstall) {
+        const promptEvent = deferredInstall;
+        deferredInstall = null;
+        promptEvent.prompt();
+        try { await promptEvent.userChoice; } catch (err) { /* user dismissed */ }
+        updateInstallBtn();
+      } else if (isIOS) {
+        open('Install Koaladoku', [
+          h('div', { class: 'install-steps' },
+            h('p', {}, '1. Tap the Share button in Safari.'),
+            h('p', {}, '2. Tap Add to Home Screen.')),
+          button('Got it', 'green', () => dialog.close()),
+        ]);
+      }
+    }));
+    updateInstallBtn();
+  }
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* ignore SW error */ });
+    });
+  }
 })();

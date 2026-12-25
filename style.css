@@ -69,7 +69,23 @@ canvas { display: block; }
 }
 
 /* ---- home ---- */
-#home { align-items: center; justify-content: center; gap: clamp(14px, 2.8vh, 24px); overflow-y: auto; }
+#home { position: relative; align-items: center; justify-content: center; gap: clamp(14px, 2.8vh, 24px); overflow-y: auto; }
+.home-top {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px;
+  display: flex; align-items: center; z-index: 2;
+}
+.install-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--stroke);
+  box-shadow: 0 2px 0 var(--lip);
+  font-size: 12px; font-weight: 800;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.install-pill:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 var(--lip); }
+.install-steps { display: grid; gap: 8px; font-size: 14px; color: var(--ink); padding: 4px 2px; }
+.install-steps p { line-height: 1.4; }
 #logo canvas { max-width: calc(100vw - 32px); height: auto !important; }
 #pet {
   background: var(--paper);
