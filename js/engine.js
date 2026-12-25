@@ -236,7 +236,7 @@
   }
 
   /** Grow one region out of each koala; uneven weights give a mix of tiny and sprawling shapes. */
-  function growRegions(n, solution, rng) {
+  function growRegions(n, solution, rng, style = 'mixed') {
     const regions = new Array(n * n).fill(-1);
     const weight = range(n).map(() => 0.08 + rng() * rng());
     solution.forEach((c, r) => { regions[r * n + c] = r; });
@@ -245,8 +245,19 @@
       let total = 0;
       for (let c = 0; c < n * n; c++) {
         if (regions[c] !== -1) continue;
-        for (const m of neighbours4(n, c)) {
-          if (regions[m] !== -1) { total += weight[regions[m]]; edge.push([c, regions[m], total]); }
+        const nbs = neighbours4(n, c);
+        if (style === 'mixed') {
+          for (const m of nbs) {
+            if (regions[m] !== -1) { total += weight[regions[m]]; edge.push([c, regions[m], total]); }
+          }
+        } else {
+          const counts = new Map();
+          for (const m of nbs) if (regions[m] !== -1) counts.set(regions[m], (counts.get(regions[m]) || 0) + 1);
+          for (const [reg, cnt] of counts) {
+            const bias = style === 'chunky' ? cnt * cnt : 1 / cnt;
+            total += weight[reg] * bias;
+            edge.push([c, reg, total]);
+          }
         }
       }
       const pick = rng() * total, hit = edge.find((e) => e[2] >= pick) || edge[edge.length - 1];
@@ -277,11 +288,11 @@
   }
 
   /** Deterministic: the same (n, seed) always gives the same puzzle. */
-  function generate(n, seed) {
+  function generate(n, seed, style = 'mixed') {
     const rng = makeRng(seed);
     for (let attempt = 1; attempt <= 5000; attempt++) {
       const solution = randomSolution(n, rng);
-      const regions = growRegions(n, solution, rng);
+      const regions = growRegions(n, solution, rng, style);
       if (!makeUnique(n, regions, solution, rng)) continue;
       const logic = logicSolve(analyse(n, regions));
       if (!logic.ok) continue;
@@ -290,7 +301,7 @@
     throw new Error('No puzzle for ' + n + '/' + seed);
   }
 
-  // ---------- campaign ----------
+  // ---------- campaign & endless wave ----------
   const LEVEL_SIZES = [
     ...Array(3).fill(4), ...Array(5).fill(5), ...Array(6).fill(6),
     ...Array(6).fill(7), ...Array(5).fill(8), ...Array(5).fill(9),
@@ -298,7 +309,48 @@
   // Chosen by tools/pick-seeds.js so that difficulty climbs steadily inside each size.
   const LEVEL_SEEDS = [40135, 40877, 40173, 50346, 51126, 50274, 51330, 51474, 60546, 60082, 60716, 61008, 60428, 60913, 70736, 70255, 71375, 70189, 70949, 70273, 81048, 80134, 81020, 81487, 80106, 91228, 90267, 90181, 90688, 90078];
 
-  const level = (num) => generate(LEVEL_SIZES[num - 1], LEVEL_SEEDS[num - 1]);
+  // Repeating 5-level wave after level 30, capped at 9x9 so grids stay readable.
+  const ENDLESS_WAVE = [
+    { n: 7, minScore: 18, minHardest: 2, minRegion: 2, style: 'mixed', milestone: false },
+    { n: 8, minScore: 22, minHardest: 2, minRegion: 1, style: 'chunky', milestone: false },
+    { n: 8, minScore: 26, minHardest: 3, minRegion: 2, style: 'winding', milestone: false },
+    { n: 9, minScore: 28, minHardest: 3, minRegion: 1, style: 'mixed', milestone: false },
+    { n: 9, minScore: 34, minHardest: 4, minRegion: 2, style: 'winding', milestone: true },
+  ];
+
+  const levelCache = new Map();
+  function levelMeta(num) {
+    if (num <= LEVEL_SIZES.length) return { n: LEVEL_SIZES[num - 1], milestone: false, endless: false };
+    const slot = ENDLESS_WAVE[(num - LEVEL_SIZES.length - 1) % ENDLESS_WAVE.length];
+    return { n: slot.n, milestone: slot.milestone, endless: true };
+  }
+
+  function endlessLevel(num) {
+    const slot = ENDLESS_WAVE[(num - LEVEL_SIZES.length - 1) % ENDLESS_WAVE.length];
+    const maxRegion = Math.ceil(slot.n * slot.n * 0.36);
+    let best = null, bestRank = -1;
+    for (let i = 0; i < 40; i++) {
+      const p = generate(slot.n, hash(`koaladoku-endless-${num}-${i}`), slot.style);
+      const sizes = new Array(slot.n).fill(0);
+      p.regions.forEach((g) => sizes[g]++);
+      const minR = Math.min(...sizes), maxR = Math.max(...sizes);
+      const good = minR >= slot.minRegion && maxR <= maxRegion && p.score >= slot.minScore && p.hardest >= slot.minHardest;
+      p.milestone = slot.milestone;
+      if (good) return p;
+      const rank = p.score + p.hardest * 4 + (minR >= slot.minRegion ? 10 : 0);
+      if (rank > bestRank) { bestRank = rank; best = p; }
+    }
+    return best;
+  }
+
+  function level(num) {
+    if (levelCache.has(num)) return levelCache.get(num);
+    const p = num <= LEVEL_SIZES.length
+      ? generate(LEVEL_SIZES[num - 1], LEVEL_SEEDS[num - 1])
+      : endlessLevel(num);
+    levelCache.set(num, p);
+    return p;
+  }
   /** Daily (the seed text predates the rename; changing it would change every board): 7x7, skipping boards with giveaway one-tile regions or a trivial solve. */
   function daily(dateKey) {
     for (let i = 0; ; i++) {
@@ -311,7 +363,7 @@
 
   const api = {
     hash, makeRng, shuffle, solve, isContiguous, analyse, makeState, nextStep, applyStep,
-    logicSolve, explainWrong, generate, level, daily, LEVEL_SIZES, LEVEL_SEEDS,
+    logicSolve, explainWrong, generate, level, levelMeta, daily, LEVEL_SIZES, LEVEL_SEEDS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;

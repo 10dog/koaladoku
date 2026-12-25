@@ -23,15 +23,16 @@ canvas { display: block; }
   padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
 }
 
-/* ---- chunky pixel buttons: stepped corners from four offset shadows ---- */
+/* ---- chunky matte-gloss pixel buttons: stepped corners + soft warm elevation ---- */
 .btn, .icon-btn, .card, .level, .rule, .switch {
   --face: var(--paper); --hi: #fff; --lo: #EADCCF;
   background: var(--face); position: relative; margin: var(--p);
   box-shadow: 0 calc(-1 * var(--p)) var(--ink), 0 var(--p) var(--ink), calc(-1 * var(--p)) 0 var(--ink), var(--p) 0 var(--ink),
-    inset 0 var(--p) var(--hi), inset 0 calc(-1 * var(--p)) var(--lo);
+    inset 0 var(--p) var(--hi), inset 0 calc(2 * var(--p)) rgba(255, 255, 255, .28), inset 0 calc(-1 * var(--p)) var(--lo),
+    0 5px 0 rgba(94, 71, 82, .12);
 }
 .btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 8px 14px 10px; font-weight: 700; }
-.btn:active:not(:disabled), .icon-btn:active, .level:active:not(:disabled) { transform: translateY(2px); --hi: var(--lo); }
+.btn:active:not(:disabled), .icon-btn:active, .level:active:not(:disabled) { transform: translateY(2px); --hi: var(--lo); box-shadow: 0 calc(-1 * var(--p)) var(--ink), 0 var(--p) var(--ink), calc(-1 * var(--p)) 0 var(--ink), var(--p) 0 var(--ink), inset 0 var(--p) var(--hi), inset 0 calc(-1 * var(--p)) var(--lo); }
 @media (hover: hover) { .btn:hover:not(:disabled), .icon-btn:hover, .level:hover:not(:disabled) { filter: brightness(1.04); } }
 .green { --face: #B3DC8C; --hi: #DDF3C5; --lo: #8FBF68; }
 .blue { --face: #B5D6FA; --hi: #E0EFFF; --lo: #8DB8E6; }
@@ -49,7 +50,13 @@ canvas { display: block; }
 
 /* ---- game ---- */
 .top { display: flex; align-items: center; gap: 12px; }
-.top h2 { font-size: 24px; flex: 1; }
+.top h2 { font-size: 24px; flex: 1; display: flex; align-items: center; gap: 8px; }
+.hard-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 3px; font-size: 11px; line-height: 1;
+  background: #FBE48B; color: var(--ink);
+  box-shadow: 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink), inset 0 2px #FFF6CC, inset 0 -2px #E3C25F;
+}
+.ver { justify-self: center; font-size: 11px; color: var(--muted); opacity: .75; margin-top: -4px; }
 .score { text-align: right; margin-right: 4px; }
 .score span { display: block; font-size: 12px; color: var(--muted); }
 .score b { font-size: 16px; }
@@ -65,7 +72,7 @@ canvas { display: block; }
   padding-top: 8px;
 }
 #progress canvas { max-width: var(--slot); height: auto !important; align-self: center; }
-#board { touch-action: none; cursor: pointer; flex: none; outline: none; }
+#board { touch-action: none; cursor: pointer; flex: none; outline: none; filter: drop-shadow(0 6px 0 rgba(94, 71, 82, .14)); }
 #message { height: 40px; display: grid; place-items: center; text-align: center; line-height: 1.15; flex: none; padding-top: 4px; }
 #message.bad { color: #BE3F4E; }
 #message.hint { color: #8A5A00; }
@@ -91,6 +98,7 @@ dialog[open] .card { animation: rise .22s steps(6); }
 .level { height: 56px; display: grid; place-items: center; align-content: center; gap: 2px; }
 .level.done { --face: #D9EFC3; --hi: #F0FAE4; --lo: #B4D992; }
 .level.next { --face: #FBE48B; --hi: #FFF6CC; --lo: #E3C25F; }
+.level.hard:not(:disabled):not(.done) { --face: #FCE3C2; --hi: #FFF4E4; --lo: #E4BD8F; }
 .level:disabled { --face: #F1E8DE; --hi: #F8F2EA; --lo: #E6DACD; --ink: #CDB9AC; }
 .level:disabled .px { opacity: .45; }
 .mini { display: flex; }

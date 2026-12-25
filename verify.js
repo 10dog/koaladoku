@@ -43,11 +43,21 @@ want.forEach((n, i) => {
 });
 if (new Set(want.map((_, i) => E.level(i + 1).regions.join())).size !== 30) { failures++; console.log('FAIL duplicate levels'); }
 
+let worstEndless = 0, endlessTotal = 0;
+for (let num = 31; num <= 60; num++) {
+  const meta = E.levelMeta(num);
+  const { p, ms, ok } = check('endless ' + num, () => E.level(num), meta.n);
+  endlessTotal += ms; worstEndless = Math.max(worstEndless, ms);
+  if (num <= 40 || !ok) {
+    console.log(String(num).padStart(5), ' ' + meta.n + 'x' + meta.n, ms.toFixed(1).padStart(6), String(p.score).padStart(9), String(p.hardest).padStart(12), meta.milestone ? '  HARD' : '  ok');
+  }
+}
+
 let worstDaily = 0;
 for (let d = 0; d < 365; d++) {
   const key = new Date(Date.UTC(2026, 11, 25 + d)).toISOString().slice(0, 10);
   worstDaily = Math.max(worstDaily, check('daily ' + key, () => E.daily(key), 7).ms);
 }
-console.log(`\n30 levels in ${total.toFixed(0)} ms (slowest ${slowest.toFixed(1)} ms); 365 dailies, slowest ${worstDaily.toFixed(0)} ms`);
+console.log(`\n30 campaign in ${total.toFixed(0)} ms (slowest ${slowest.toFixed(1)} ms); 30 endless in ${endlessTotal.toFixed(0)} ms (slowest ${worstEndless.toFixed(1)} ms); 365 dailies, slowest ${worstDaily.toFixed(0)} ms`);
 console.log(failures ? failures + ' FAILURES' : 'ALL PASSED: contiguous, unique, solvable without guessing, deterministic');
 process.exit(failures ? 1 : 0);

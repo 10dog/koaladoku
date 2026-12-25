@@ -10,11 +10,11 @@
   };
 
   class Board {
-    /** on: { begin(cell), paint(cell), end(), double(cell), undo() } */
+    /** on: { begin(cell), paint(cell), end(), double(cell), undo(), swipeLine(cell, dr, dc) } */
     constructor(el, on) {
       this.el = el; this.g = el.getContext('2d'); this.on = on;
       this.anims = new Map(); this.bits = [];
-      this.hint = null; this.error = null; this.cursor = -1; this.locked = true; this.frame = 0;
+      this.hint = null; this.error = null; this.cursor = -1; this.locked = true; this.frame = 0; this.swipeLine = false;
       this.bindPointer(); this.bindKeys();
       setInterval(() => this.idleBlink(), 2600);
     }
@@ -54,15 +54,17 @@
         const id = at(r, k), ci = colorOf[id], base = REGIONS[ci].color;
         const X = FRAME + k * CELL, Y = FRAME + r * CELL, E = CELL - 1;
         const px = (fill, x, y, w = 1, h = 1) => { g.fillStyle = fill; g.fillRect(X + x, Y + y, w, h); };
-        const light = mix(base, '#FFFFFF', 0.5), shade = mix(base, INK, 0.13), seam = mix(base, INK, 0.24);
+        const light = mix(base, '#FFFFFF', 0.42), gleam = mix(base, '#FFFFFF', 0.72), shade = mix(base, INK, 0.15), deep = mix(base, INK, 0.24), seam = mix(base, INK, 0.22);
         px(base, 0, 0, CELL, CELL);
         if (this.patterns) {
           const tone = mix(base, INK, 0.24);
           for (let y = 2; y < E - 1; y++) for (let x = 2; x < E - 1; x++) if (PATTERNS[ci](k * CELL + x, r * CELL + y)) px(tone, x, y);
         }
-        // tile bevel, then a thin seam between tiles of one colour
-        px(light, 1, 1, CELL - 2, 1); px(light, 1, 1, 1, CELL - 2);
-        px(shade, 1, E - 1, CELL - 2, 1); px(shade, E - 1, 1, 1, CELL - 2);
+        // matte-gloss tile bevel: soft 2px top sheen, tiny corner gleam, warm bottom lip, subtle inner seam
+        px(light, 1, 1, CELL - 2, 2); px(light, 1, 1, 1, CELL - 3);
+        px(gleam, 2, 2, 3, 1); px(gleam, 2, 3, 1, 1);
+        px(shade, 1, E - 2, CELL - 2, 2); px(shade, E - 1, 2, 1, CELL - 3);
+        px(deep, 1, E - 1, CELL - 2, 1);
         px(seam, E, 0, 1, CELL); px(seam, 0, E, CELL, 1);
         // strong ink line wherever the colour changes
         const up = at(r - 1, k) !== id, down = at(r + 1, k) !== id, left = at(r, k - 1) !== id, right = at(r, k + 1) !== id;
@@ -221,12 +223,28 @@
         this.lastTap = null;
         if (last && last.cell === cell && e.timeStamp - last.time < DOUBLE_TAP_MS) { this.on.double(cell); return; }
         el.setPointerCapture(e.pointerId);
-        this.stroke = { id: e.pointerId, cell, time: e.timeStamp, x: e.clientX, y: e.clientY, moved: false };
+        if (this.swipeLine && this.koalas && this.koalas.includes(cell)) {
+          this.stroke = { id: e.pointerId, cell, time: e.timeStamp, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, mode: 'swipe', fired: false, moved: false };
+          return;
+        }
+        this.stroke = { id: e.pointerId, cell, time: e.timeStamp, x: e.clientX, y: e.clientY, mode: 'paint', moved: false };
         this.on.begin(cell);
       });
       el.addEventListener('pointermove', (e) => {
         const s = this.stroke;
         if (!s || e.pointerId !== s.id) return;
+        if (s.mode === 'swipe') {
+          if (s.fired) return;
+          const dx = e.clientX - s.startX, dy = e.clientY - s.startY;
+          const thresh = (el.getBoundingClientRect().width / this.n) * 0.42;
+          if (Math.hypot(dx, dy) >= thresh) {
+            s.fired = true; s.moved = true;
+            const dr = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 1 : -1) : 0;
+            const dc = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : -1) : 0;
+            if (this.on.swipeLine) this.on.swipeLine(s.cell, dr, dc);
+          }
+          return;
+        }
         // walk the path so fast swipes never skip tiles
         const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
         for (const p of pts.length ? pts : [e]) {
@@ -243,6 +261,7 @@
         const s = this.stroke;
         if (!s || e.pointerId !== s.id) return;
         this.stroke = null;
+        if (s.mode === 'swipe') return;
         if (!s.moved && e.type === 'pointerup') this.lastTap = { cell: s.cell, time: s.time };
         this.on.end();
       };

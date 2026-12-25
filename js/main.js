@@ -6,8 +6,8 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'koaladoku:v1';
-  const fresh = () => ({ settings: { autoX: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
+  const STORE = 'koaladoku:v1', VERSION = 'v1.2';
+  const fresh = () => ({ settings: { autoX: false, swipeLine: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
   try {
@@ -21,7 +21,7 @@
     }
   } catch (err) { /* private mode or damaged save: start fresh */ }
   const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (err) { /* storage unavailable */ } };
-  const unlocked = () => { let i = 1; while (i < LEVELS && save.levels[i]) i++; return i; };
+  const unlocked = () => { let i = 1; while (save.levels[i]) i++; return i; };
   function today() {
     const d = new Date(), p = (v) => String(v).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -82,12 +82,17 @@
       history: [], stroke: null, over: false, timer: 0,
     };
     board.patterns = save.settings.patterns;
+    board.swipeLine = save.settings.swipeLine;
     board.load(puzzle, game.colorOf, game.marks, game.koalas);
     board.locked = false;
     dialog.close();
     show('game');
     renderGame();
-    say(game.koalas.length || game.marks.some(Boolean) ? 'Welcome back!' : 'Tap for X. Double tap for a koala.');
+    say(game.koalas.length || game.marks.some(Boolean) ? 'Welcome back!' : puzzle.milestone ? 'Hard milestone! Take your time.' : 'Tap for X. Double tap for a koala.');
+    if (!game.daily) {
+      const nextNum = +key + 1;
+      setTimeout(() => { try { E.level(nextNum); } catch (err) { /* ignore prewarm error */ } }, 260);
+    }
   }
   function saveGame() {
     const { key, marks, koalas, lives, autos, score } = game;
@@ -133,6 +138,29 @@
       if (game.marks.join() !== before) { Sound.play('undo'); break; } // skip strokes that a koala already replaced
     }
     saveGame(); renderActions();
+  }
+
+  function swipeLine(cell, dr, dc) {
+    if (game.over || !save.settings.swipeLine) return;
+    clearHint();
+    const { n } = game;
+    let r = Math.floor(cell / n) + dr, c = (cell % n) + dc, step = 0;
+    const changes = [];
+    while (r >= 0 && r < n && c >= 0 && c < n) {
+      const idx = r * n + c;
+      if (!game.koalas.includes(idx) && !game.marks[idx]) {
+        changes.push({ cell: idx, was: 0 });
+        setMark(idx, 1, step * 26);
+        step++;
+      }
+      r += dr; c += dc;
+    }
+    if (changes.length) {
+      game.history.push(changes);
+      Sound.play('drag', Math.min(changes.length, 8));
+      saveGame();
+      renderActions();
+    }
   }
 
   function autoMark(koala) {
@@ -275,12 +303,16 @@
     daily.append(h('small', {}, day ? 'Done!' : sub));
     $('#menu').replaceChildren(
       button('Play Level ' + unlocked(), 'green big', () => start(String(unlocked())), 'play'), daily,
-      button('Level Select', 'pink', levelsDialog, 'grid'), button('Settings', 'cream', settingsDialog, 'gear'));
+      button('Level Select', 'pink', levelsDialog, 'grid'), button('Settings', 'cream', settingsDialog, 'gear'),
+      h('span', { class: 'ver' }, VERSION));
   }
 
   function renderGame(popped = -1) {
     const s = wide() ? 2 : 1.5;
-    $('#title').textContent = game.daily ? 'Daily' : 'Level ' + game.key;
+    if (game.daily) $('#title').textContent = 'Daily';
+    else if (game.puzzle.milestone) {
+      $('#title').replaceChildren(document.createTextNode('Level ' + game.key + ' '), h('span', { class: 'hard-badge' }, A.show(A.icon('crown'), 1), 'HARD'));
+    } else $('#title').textContent = 'Level ' + game.key;
     $('#score').textContent = game.score;
     $('#lives').replaceChildren(...[0, 1, 2].map((i) => {
       const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 3 : 1.5, gone && i === game.lives && board.error ? 'snap' : '');
@@ -325,16 +357,23 @@
 
   function levelsDialog() {
     const max = unlocked(), sections = [];
+    const makeCell = (num) => {
+      const rec = save.levels[num], locked = num > max, meta = E.levelMeta(num);
+      const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.leaf : A.dry, 1)) : []));
+      return h('button', {
+        class: 'level' + (rec ? ' done' : '') + (num === max && !rec ? ' next' : '') + (meta.milestone ? ' hard' : ''), type: 'button', disabled: locked,
+        'aria-label': `Level ${num}${meta.milestone ? ' (Hard)' : ''}${locked ? ', locked' : rec ? ', done, best ' + rec.score : ''}`, on: press(() => start(String(num))),
+      }, locked ? A.show(A.icon('lock'), 2) : h('b', {}, String(num)), !locked && meta.milestone && !rec ? A.show(A.icon('crown'), 1) : null, locked || !rec ? null : lives);
+    };
     for (const n of [...new Set(E.LEVEL_SIZES)]) {
-      const cells = E.LEVEL_SIZES.flatMap((s, i) => (s === n ? [i + 1] : [])).map((num) => {
-        const rec = save.levels[num], locked = num > max;
-        const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.leaf : A.dry, 1)) : []));
-        return h('button', {
-          class: 'level' + (rec ? ' done' : '') + (num === max && !rec ? ' next' : ''), type: 'button', disabled: locked,
-          'aria-label': `Level ${num}${locked ? ', locked' : rec ? ', done, best ' + rec.score : ''}`, on: press(() => start(String(num))),
-        }, locked ? A.show(A.icon('lock'), 2) : h('b', {}, String(num)), locked || !rec ? null : lives);
-      });
+      const cells = E.LEVEL_SIZES.flatMap((s, i) => (s === n ? [i + 1] : [])).map(makeCell);
       sections.push(h('h3', {}, `${n} × ${n}`), h('div', { class: 'levels' }, ...cells));
+    }
+    if (max > LEVELS) {
+      const end = Math.ceil(max / 5) * 5;
+      const cells = [];
+      for (let num = LEVELS + 1; num <= end; num++) cells.push(makeCell(num));
+      sections.push(h('h3', {}, 'Endless (31+)'), h('div', { class: 'levels' }, ...cells));
     }
     open('Level Select', [h('div', { class: 'scroll' }, ...sections)]);
     const next = dialog.querySelector('.next');
@@ -362,6 +401,7 @@
     });
     open('Settings', [
       row('autoX', "Auto-draw X's", 'Placing a koala fills in its X marks.'),
+      row('swipeLine', 'Swipe from koala', 'Swipe up, down, left or right from a koala to X that line.'),
       row('sound', 'Sound FX', 'Woodblocks and chiptune.'),
       row('patterns', 'Colorblind Patterns', 'Adds a pixel pattern to each color.'),
       $('#game').hidden ? reset : null,
@@ -369,18 +409,20 @@
   }
   function applySettings(changed) {
     Sound.enabled = save.settings.sound;
+    board.swipeLine = save.settings.swipeLine;
     if (!game || $('#game').hidden) return;
     if (changed === 'patterns') { board.patterns = save.settings.patterns; board.paintBase(); renderGame(); }
     if (changed === 'autoX' && save.settings.autoX && !game.over) { game.koalas.forEach(autoMark); saveGame(); }
   }
 
   function winDialog() {
-    const num = +game.key, last = !game.daily && num === LEVELS, stat = (k, v) => h('div', {}, h('span', {}, k), h('b', {}, String(v)));
-    open(game.daily ? 'Daily complete!' : last ? 'All 30 done!' : 'Level clear!', [
+    const num = +game.key, stat = (k, v) => h('div', {}, h('span', {}, k), h('b', {}, String(v)));
+    const title = game.daily ? 'Daily complete!' : num === LEVELS ? '30 clear! Endless unlocked' : game.puzzle.milestone ? 'Hard level clear!' : 'Level clear!';
+    open(title, [
       h('div', { class: 'hero' }, A.show(A.mascot({ breath: 0, blink: false, ear: 0, happy: true }), 3, 'pop')),
       h('div', { class: 'lives' }, ...[0, 1, 2].map((i) => A.show(i < game.lives ? A.leaf : A.dry, 3))),
       h('div', { class: 'stats' }, stat('Score', game.score), stat('Best', (game.daily ? save.daily[game.key.slice(6)] : save.levels[num]).score)),
-      game.daily || last ? null : button('Next Level', 'green big', () => start(String(num + 1)), 'play'),
+      game.daily ? null : button('Next Level', 'green big', () => start(String(num + 1)), 'play'),
       h('div', { class: 'pair' }, button('Replay', 'cream', () => start(game.key, true), 'undo'), button('Home', 'pink', goHome)),
     ].filter(Boolean), { closable: false, escape: goHome });
   }
@@ -421,7 +463,7 @@
   // ---------- wiring ----------
   const board = new window.Board($('#board'), {
     begin: (c) => { clearHint(); game.stroke = { add: null, changes: [] }; paint(c); },
-    paint, end: endStroke, double: tryPlace, undo,
+    paint, end: endStroke, double: tryPlace, undo, swipeLine,
   });
   $('#back').append(A.show(A.icon('back'), 2));
   $('#gear').append(A.show(A.icon('gear'), 2));

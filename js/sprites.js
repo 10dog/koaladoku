@@ -147,6 +147,7 @@
     lock: ['..oooo..', '.oo..oo.', '.oo..oo.', 'oooooooo', 'oYYYYYYo', 'oYYooYYo', 'oYYooYYo', 'oYYYYYYo', 'oooooooo'],
     check: ['.......##', '......###', '##...###.', '###.###..', '.#####...', '..###....', '...#.....'],
     close: ['##....##', '###..###', '.######.', '..####..', '..####..', '.######.', '###..###', '##....##'],
+    crown: ['o....oo....o', 'oo..oYYo..oo', 'oYo.oYYo.oYo', 'oYYooYYooYYo', 'oYYYYYYYYYYo', 'oYWWYYYYWYYo', 'oYYYYYYYYYYo', '.oooooooooo.'],
   };
   const ICON_PAL = {
     '#': INK, o: INK, Y: '#FFDF6B', W: '#FFFFFF', G: '#D8CCC8', R: '#F48A9A', P: '#F8A9BC', B: '#98C5F7', T: '#86D6CB', V: '#C3ABF2',
