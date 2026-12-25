@@ -6,7 +6,7 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'koaladoku:v1', VERSION = 'v1.2';
+  const STORE = 'koaladoku:v1', VERSION = 'v1.3';
   const fresh = () => ({ settings: { autoX: false, swipeLine: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
@@ -297,7 +297,7 @@
   function say(text, kind = '') { const m = $('#message'); m.textContent = text; m.className = kind; }
 
   function renderHome() {
-    $('#logo').replaceChildren(A.show(A.logo(), wide() && window.innerHeight > 760 ? 3 : 2.5));
+    $('#logo').replaceChildren(A.show(A.logo(), wide() && window.innerHeight > 760 ? 2.5 : 2));
     const day = save.daily[today()], sub = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const daily = button('Daily Challenge', 'blue', () => start('daily:' + today()), 'calendar');
     daily.append(h('small', {}, day ? 'Done!' : sub));
@@ -308,14 +308,15 @@
   }
 
   function renderGame(popped = -1) {
-    const s = wide() ? 2 : 1.5;
+    const s = wide() ? 1.35 : 1.15;
+    $('#title-label').textContent = game.daily ? 'Challenge' : 'Level';
     if (game.daily) $('#title').textContent = 'Daily';
     else if (game.puzzle.milestone) {
-      $('#title').replaceChildren(document.createTextNode('Level ' + game.key + ' '), h('span', { class: 'hard-badge' }, A.show(A.icon('crown'), 1), 'HARD'));
-    } else $('#title').textContent = 'Level ' + game.key;
+      $('#title').replaceChildren(document.createTextNode(String(game.key)), h('span', { class: 'hard-badge' }, A.show(A.icon('crown'), 1), 'HARD'));
+    } else $('#title').textContent = String(game.key);
     $('#score').textContent = game.score;
     $('#lives').replaceChildren(...[0, 1, 2].map((i) => {
-      const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 3 : 1.5, gone && i === game.lives && board.error ? 'snap' : '');
+      const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 1.6 : 1.4, gone && i === game.lives && board.error ? 'snap' : '');
       return el;
     }));
     $('#lives').setAttribute('aria-label', game.lives + ' of 3 lives left');
@@ -335,11 +336,12 @@
   }
   function layout() {
     if (!game || $('#game').hidden) return;
-    const area = $('#area'), rest = $('#progress').offsetHeight + $('#message').offsetHeight;
-    const size = Math.max(180, Math.min(area.clientWidth, area.clientHeight - rest, 540));
-    const width = board.fit(size), slot = (width - 14) / game.n - 1;
-    $('#progress').style.width = width + 'px';
-    $('#progress').style.setProperty('--slot', slot + 'px');
+    const area = $('#area'), rest = $('#progress').offsetHeight + $('#message').offsetHeight + 12;
+    const size = Math.max(200, Math.min(area.clientWidth, area.clientHeight - rest, 452));
+    const width = board.fit(size);
+    const maxTab = width - 28;
+    const slot = Math.min(28, (maxTab - 28 - (game.n - 1) * 4) / game.n);
+    $('#progress').style.setProperty('--slot', Math.max(16, slot) + 'px');
   }
 
   // ---------- dialogs ----------
@@ -465,17 +467,17 @@
     begin: (c) => { clearHint(); game.stroke = { add: null, changes: [] }; paint(c); },
     paint, end: endStroke, double: tryPlace, undo, swipeLine,
   });
-  $('#back').append(A.show(A.icon('back'), 2));
-  $('#gear').append(A.show(A.icon('gear'), 2));
+  $('#back').append(A.show(A.icon('back'), 1.6));
+  $('#gear').append(A.show(A.icon('gear'), 1.6));
   $('#back').addEventListener('click', press(() => { clearTimeout(game.timer); show('home'); }));
   $('#gear').addEventListener('click', press(settingsDialog));
-  $('#auto').prepend(A.show(A.faces.calm, 1.5));
-  $('#hint').prepend(A.show(A.icon('bulb'), 2));
-  $('#undo').prepend(A.show(A.icon('undo'), 2));
+  $('#auto .circle').append(A.show(A.faces.calm, 1.5));
+  $('#hint .circle').append(A.show(A.icon('bulb'), 2));
+  $('#undo .circle').append(A.show(A.icon('undo'), 1.9));
   $('#auto').addEventListener('click', autoPlace);
   $('#hint').addEventListener('click', hint);
   $('#undo').addEventListener('click', undo);
-  document.querySelectorAll('.rule').forEach((el) => el.prepend(A.show(A.ruleCard(el.dataset.rule), wide() ? 1.5 : 1)));
+  document.querySelectorAll('.rule').forEach((el) => el.prepend(A.show(A.ruleCard(el.dataset.rule), wide() ? 1.25 : 1.05)));
   window.addEventListener('resize', () => { drawn = ''; if (!$('#home').hidden) renderHome(); else if (game) renderGame(); });
   window.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#home').hidden) renderHome(); });
   document.fonts.ready.then(layout);

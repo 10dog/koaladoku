@@ -7,7 +7,7 @@
 <title>Koaladoku</title>
 <meta name="claude:search" content="Koaladoku, a cozy pixel-art logic puzzle game with koalas. Place one koala per color, row and column with none touching, as in Star Battle, Queens or Meowdoku. Has infinite levels, a daily challenge, hints, undo and three gum-leaf lives, on a cream background with pastel boards.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main id="home" class="screen">
@@ -19,35 +19,51 @@
 <main id="game" class="screen" hidden>
   <header class="top">
     <button id="back" class="icon-btn" type="button" aria-label="Back"></button>
-    <h2 id="title"></h2>
-    <div class="score"><span>Score</span><b id="score">0</b></div>
+    <div class="hud-stats">
+      <div class="stat-col"><span id="title-label">Level</span><h2 id="title">1</h2></div>
+      <div class="stat-col"><span>Score</span><b id="score">0</b></div>
+    </div>
     <button id="gear" class="icon-btn" type="button" aria-label="Settings"></button>
   </header>
-  <section class="info">
+  <div class="lives-wrap">
     <div id="lives" class="lives" role="img"></div>
+  </div>
+  <section class="rules">
     <div class="rule" data-rule="color"><span>1&nbsp;Koala per color</span></div>
     <div class="rule" data-rule="line"><span>1&nbsp;Koala per row &amp; col</span></div>
     <div class="rule" data-rule="touch"><span>Koalas cannot touch</span></div>
   </section>
   <section id="area">
-    <div id="progress" role="img"></div>
-    <canvas id="board" tabindex="0" aria-label="Puzzle board. Arrow keys move, Space marks an X, Enter places a koala, Z undoes."></canvas>
+    <div class="board-wrap">
+      <div id="progress" role="img"></div>
+      <canvas id="board" tabindex="0" aria-label="Puzzle board. Arrow keys move, Space marks an X, Enter places a koala, Z undoes."></canvas>
+    </div>
     <p id="message" role="status"></p>
   </section>
   <footer class="actions">
-    <button id="auto" class="btn cream" type="button"><span>Koala</span><i class="count" aria-label="charges left">3</i></button>
-    <button id="hint" class="btn yellow" type="button"><span>Hint</span></button>
-    <button id="undo" class="btn cream" type="button"><span>Undo</span></button>
+    <button id="auto" class="action-circle" type="button" aria-label="Auto-place koala">
+      <span class="circle"></span>
+      <i class="count" aria-label="charges left">3</i>
+      <span class="act-label">Koala</span>
+    </button>
+    <button id="hint" class="action-circle" type="button" aria-label="Hint">
+      <span class="circle"></span>
+      <span class="act-label">Hint</span>
+    </button>
+    <button id="undo" class="action-circle" type="button" aria-label="Undo">
+      <span class="circle"></span>
+      <span class="act-label">Undo</span>
+    </button>
   </footer>
 </main>
 
 <dialog id="dialog"></dialog>
 
-<script src="js/engine.js?v=5"></script>
-<script src="js/font.js?v=5"></script>
-<script src="js/sprites.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/board.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/font.js?v=6"></script>
+<script src="js/sprites.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/board.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

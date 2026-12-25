@@ -5,9 +5,9 @@
   const GRAY = '#A9ADBE', GRAY_HI = '#CDD1DC', GRAY_LO = '#878BA0', FLUFF = '#F3EFF2';
 
   const REGIONS = [
-    { name: 'pink', color: '#F8A9BC' }, { name: 'orange', color: '#FCC084' }, { name: 'yellow', color: '#FBEA88' },
-    { name: 'green', color: '#B3DC8C' }, { name: 'teal', color: '#86D6CB' }, { name: 'blue', color: '#98C5F7' },
-    { name: 'purple', color: '#C3ABF2' }, { name: 'brown', color: '#CDAA8D' }, { name: 'red', color: '#F28B82' },
+    { name: 'pink', color: '#F39AB8' }, { name: 'orange', color: '#F7A663' }, { name: 'yellow', color: '#E6C253' },
+    { name: 'green', color: '#A2D485' }, { name: 'teal', color: '#50B8A8' }, { name: 'blue', color: '#7BBCE8' },
+    { name: 'purple', color: '#9F83DE' }, { name: 'brown', color: '#AE754D' }, { name: 'red', color: '#E87C78' },
   ];
 
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -89,16 +89,16 @@
     (x, y) => (x % 8 === 1 || x % 8 === 6) !== (y % 8 === 1 || y % 8 === 6) && x % 8 > 0 && x % 8 < 7 && y % 8 > 0 && y % 8 < 7,
   ];
 
-  /** One-colour koala shape for the progress bar. */
+  /** Clean pastel koala silhouette for the progress bar (no heavy outline). */
   function silhouette(ci, pattern) {
-    const rows = faceRows('calm'), color = REGIONS[ci].color, dark = mix(color, INK, 0.72), mid = mix(color, INK, 0.28);
+    const rows = faceRows('calm'), color = REGIONS[ci].color, hi = mix(color, '#FFFFFF', 0.25), mid = mix(color, INK, 0.22);
     const c = canvas(22, 18), g = c.getContext('2d');
     const solid = (x, y) => rows[y] && rows[y][x] && rows[y][x] !== '.';
     for (let y = 0; y < 18; y++) for (let x = 0; x < 22; x++) {
       if (!solid(x, y)) continue;
-      const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
-      const shade = 'KENSHI'.includes(rows[y][x]) || (pattern && PATTERNS[ci](x, y));
-      g.fillStyle = edge ? dark : shade ? mid : color;
+      const ch = rows[y][x];
+      const pat = pattern && PATTERNS[ci](x, y);
+      g.fillStyle = pat ? mid : ch === 'I' ? hi : color;
       g.fillRect(x, y, 1, 1);
     }
     return c;
@@ -154,21 +154,23 @@
   };
   const icon = (name, tint) => fromMap(ICONS[name], tint ? { ...ICON_PAL, '#': tint } : ICON_PAL);
 
-  // ---------- rule cards: 3x3 diagrams ----------
+  // ---------- rule cards: clean 3x3 diagrams without harsh dark frame ----------
   function ruleCard(kind) {
-    const S = 9, c = canvas(3 * S + 4, 3 * S + 4), g = c.getContext('2d');
-    const P = REGIONS[0].color, B = REGIONS[5].color, Y = REGIONS[2].color, plain = '#FFF7EC';
-    const colors = kind === 'color' ? [P, P, B, P, B, B, Y, Y, B] : new Array(9).fill(plain);
-    if (kind === 'line') [1, 3, 4, 5, 7].forEach((i) => { colors[i] = '#CBE8AE'; });
-    if (kind === 'touch') { colors.fill('#FBC3C6'); colors[4] = plain; }
-    g.fillStyle = INK; g.fillRect(0, 0, c.width, c.height);
+    const S = 9, G = 1, c = canvas(3 * S + 2 * G, 3 * S + 2 * G), g = c.getContext('2d');
+    const warm = '#DFC8B8', soft = '#EADAD0', active = '#A67C65';
+    const colors = kind === 'color'
+      ? [active, active, soft, active, soft, soft, active, soft, soft]
+      : kind === 'line'
+        ? [active, soft, active, soft, active, soft, soft, active, soft]
+        : [active, active, active, active, soft, active, active, active, active];
     const mini = fromMap(['GG...GG', 'GIGGGIG', 'GGGGGGG', '.EGNGE.', '.GGNGG.', '..GGG..'], { ...FACE_PAL, G: '#8B8FA3' });
-    const x = fromMap(['#.#', '.#.', '#.#'], { '#': kind === 'touch' ? '#C9505F' : INK });
-    const koalas = kind === 'color' ? [0, 5, 7] : [4];
-    const marks = kind === 'color' ? [] : kind === 'line' ? [1, 3, 5, 7] : [0, 1, 2, 3, 5, 6, 7, 8];
+    const x = fromMap(['#.#', '.#.', '#.#'], { '#': '#FFFFFF' });
+    const koalas = kind === 'color' ? [4] : kind === 'line' ? [1] : [4];
+    const marks = kind === 'color' ? [0, 1, 3, 6] : kind === 'line' ? [0, 2, 4, 7] : [0, 1, 2, 3, 5, 6, 7, 8];
     colors.forEach((col, i) => {
-      const px = 1 + (i % 3) * (S + 1), py = 1 + Math.floor(i / 3) * (S + 1);
-      g.fillStyle = col; g.fillRect(px, py, S, S);
+      const px = (i % 3) * (S + G), py = Math.floor(i / 3) * (S + G);
+      g.fillStyle = kind === 'color' && i === 4 ? warm : col;
+      g.fillRect(px, py, S, S);
       if (koalas.includes(i)) g.drawImage(mini, px + 1, py + 2);
       if (marks.includes(i)) g.drawImage(x, px + 3, py + 3);
     });
