@@ -2,7 +2,7 @@
  * crisp pixel-art koala sprites, and clean pointer/keyboard input. Holds no game rules. */
 (function () {
   'use strict';
-  const { REGIONS, PATTERNS, mix, faces } = window.Art;
+  const { OUTLINE, REGIONS, PATTERNS, mix, faces } = window.Art;
   const DOUBLE_TAP_MS = 320;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ease = {
@@ -89,10 +89,10 @@
         const ci = colorOf[regions[i]], base = REGIONS[ci].color;
         const [x, y] = this.tileRect(i);
 
-        // Subtle matte-gloss gradient (calm, smooth, no harsh bevels)
+        // Clean matte tile fill with subtle top-to-bottom warmth
         const grad = g.createLinearGradient(x, y, x, y + tile);
-        grad.addColorStop(0, mix(base, '#FFFFFF', 0.08));
-        grad.addColorStop(1, mix(base, '#5E4752', 0.05));
+        grad.addColorStop(0, mix(base, '#FFFFFF', 0.09));
+        grad.addColorStop(1, mix(base, OUTLINE, 0.07));
 
         roundRectPath(g, x, y, tile, tile, radius);
         g.fillStyle = grad;
@@ -103,7 +103,7 @@
           g.save();
           roundRectPath(g, x, y, tile, tile, radius);
           g.clip();
-          g.fillStyle = 'rgba(94, 71, 82, 0.16)';
+          g.fillStyle = 'rgba(76, 58, 69, 0.16)';
           const step = Math.max(2, Math.round(tile / 14));
           for (let py = 0; py < tile; py += step) {
             for (let px = 0; px < tile; px += step) {
@@ -114,6 +114,12 @@
           }
           g.restore();
         }
+
+        // Subtle crisp tinted stroke so each tile has tactile definition
+        roundRectPath(g, x + 0.65, y + 0.65, tile - 1.3, tile - 1.3, Math.max(2.5, radius - 0.5));
+        g.lineWidth = 1.25;
+        g.strokeStyle = mix(base, OUTLINE, 0.24);
+        g.stroke();
       }
       this.base = c;
       this.redraw();
@@ -176,11 +182,11 @@
 
     drawSprite(g, img, c, sx = 1, sy = sx, dx = 0, dy = 0) {
       const [x, y] = this.tileRect(c), tile = this.tile;
-      // Fit fine pixel art cleanly inside tile without oversizing
-      const baseScale = Math.min((tile * 0.82) / img.width, (tile * 0.78) / img.height);
+      // Fit fine 36x30 pixel art cleanly inside tile
+      const baseScale = Math.min((tile * 0.88) / img.width, (tile * 0.84) / img.height);
       const w = img.width * baseScale * sx, h = img.height * baseScale * sy;
       const px = Math.round(x + (tile - w) / 2 + dx);
-      const py = Math.round(y + (tile - h) / 2 + dy + tile * 0.02);
+      const py = Math.round(y + (tile - h) / 2 + dy + tile * 0.01);
       g.imageSmoothingEnabled = false;
       g.drawImage(img, px, py, Math.round(w), Math.round(h));
     }

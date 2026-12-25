@@ -6,7 +6,7 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'koaladoku:v1', VERSION = 'v1.3';
+  const STORE = 'koaladoku:v1', VERSION = 'v1.4';
   const fresh = () => ({ settings: { autoX: false, swipeLine: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
@@ -39,7 +39,10 @@
     return el;
   }
   const press = (fn) => () => { Sound.play('button'); fn(); };
-  const button = (label, cls, fn, icon) => h('button', { class: 'btn ' + cls, type: 'button', on: press(fn) }, icon ? A.show(A.icon(icon), 2) : null, h('span', {}, label));
+  const button = (label, cls, fn, icon) => {
+    const tint = /\b(green|blue|pink)\b/.test(cls) && (icon === 'play' || icon === 'undo') ? '#FFFFFF' : null;
+    return h('button', { class: 'btn ' + cls, type: 'button', on: press(fn) }, icon ? A.show(A.icon(icon, tint), 1.35) : null, h('span', {}, label));
+  };
   const wide = () => window.innerWidth >= 600;
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -297,7 +300,7 @@
   function say(text, kind = '') { const m = $('#message'); m.textContent = text; m.className = kind; }
 
   function renderHome() {
-    $('#logo').replaceChildren(A.show(A.logo(), wide() && window.innerHeight > 760 ? 2.5 : 2));
+    $('#logo').replaceChildren(A.show(A.logo(), wide() && window.innerHeight > 760 ? 1.85 : 1.5));
     const day = save.daily[today()], sub = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const daily = button('Daily Challenge', 'blue', () => start('daily:' + today()), 'calendar');
     daily.append(h('small', {}, day ? 'Done!' : sub));
@@ -308,15 +311,15 @@
   }
 
   function renderGame(popped = -1) {
-    const s = wide() ? 1.35 : 1.15;
+    const s = wide() ? 0.8 : 0.7;
     $('#title-label').textContent = game.daily ? 'Challenge' : 'Level';
     if (game.daily) $('#title').textContent = 'Daily';
     else if (game.puzzle.milestone) {
-      $('#title').replaceChildren(document.createTextNode(String(game.key)), h('span', { class: 'hard-badge' }, A.show(A.icon('crown'), 1), 'HARD'));
+      $('#title').replaceChildren(document.createTextNode(String(game.key)), h('span', { class: 'hard-badge' }, A.show(A.icon('crown'), 0.9), 'HARD'));
     } else $('#title').textContent = String(game.key);
     $('#score').textContent = game.score;
     $('#lives').replaceChildren(...[0, 1, 2].map((i) => {
-      const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 1.6 : 1.4, gone && i === game.lives && board.error ? 'snap' : '');
+      const gone = i >= game.lives, el = A.show(gone ? A.dry : A.leaf, wide() ? 1.05 : 0.95, gone && i === game.lives && board.error ? 'snap' : '');
       return el;
     }));
     $('#lives').setAttribute('aria-label', game.lives + ' of 3 lives left');
@@ -349,7 +352,7 @@
   let onEscape = null;
   function open(title, body, { closable = true, escape = null } = {}) {
     onEscape = closable ? () => dialog.close() : escape;
-    const x = closable ? h('button', { class: 'icon-btn close', type: 'button', 'aria-label': 'Close', on: press(() => dialog.close()) }, A.show(A.icon('close'), 2)) : null;
+    const x = closable ? h('button', { class: 'icon-btn close', type: 'button', 'aria-label': 'Close', on: press(() => dialog.close()) }, A.show(A.icon('close'), 1.5)) : null;
     dialog.replaceChildren(h('div', { class: 'card' }, h('header', {}, h('h2', {}, title), x), ...body));
     if (!dialog.open) dialog.showModal();
   }
@@ -361,11 +364,11 @@
     const max = unlocked(), sections = [];
     const makeCell = (num) => {
       const rec = save.levels[num], locked = num > max, meta = E.levelMeta(num);
-      const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.leaf : A.dry, 1)) : []));
+      const lives = h('span', { class: 'mini' }, ...(rec ? [0, 1, 2].map((i) => A.show(i < rec.lives ? A.leaf : A.dry, 0.6)) : []));
       return h('button', {
         class: 'level' + (rec ? ' done' : '') + (num === max && !rec ? ' next' : '') + (meta.milestone ? ' hard' : ''), type: 'button', disabled: locked,
         'aria-label': `Level ${num}${meta.milestone ? ' (Hard)' : ''}${locked ? ', locked' : rec ? ', done, best ' + rec.score : ''}`, on: press(() => start(String(num))),
-      }, locked ? A.show(A.icon('lock'), 2) : h('b', {}, String(num)), !locked && meta.milestone && !rec ? A.show(A.icon('crown'), 1) : null, locked || !rec ? null : lives);
+      }, locked ? A.show(A.icon('lock'), 1.4) : h('b', {}, String(num)), !locked && meta.milestone && !rec ? A.show(A.icon('crown'), 0.9) : null, locked || !rec ? null : lives);
     };
     for (const n of [...new Set(E.LEVEL_SIZES)]) {
       const cells = E.LEVEL_SIZES.flatMap((s, i) => (s === n ? [i + 1] : [])).map(makeCell);
@@ -422,7 +425,7 @@
     const title = game.daily ? 'Daily complete!' : num === LEVELS ? '30 clear! Endless unlocked' : game.puzzle.milestone ? 'Hard level clear!' : 'Level clear!';
     open(title, [
       h('div', { class: 'hero' }, A.show(A.mascot({ breath: 0, blink: false, ear: 0, happy: true }), 3, 'pop')),
-      h('div', { class: 'lives' }, ...[0, 1, 2].map((i) => A.show(i < game.lives ? A.leaf : A.dry, 3))),
+      h('div', { class: 'lives' }, ...[0, 1, 2].map((i) => A.show(i < game.lives ? A.leaf : A.dry, 1.8))),
       h('div', { class: 'stats' }, stat('Score', game.score), stat('Best', (game.daily ? save.daily[game.key.slice(6)] : save.levels[num]).score)),
       game.daily ? null : button('Next Level', 'green big', () => start(String(num + 1)), 'play'),
       h('div', { class: 'pair' }, button('Replay', 'cream', () => start(game.key, true), 'undo'), button('Home', 'pink', goHome)),
@@ -430,8 +433,8 @@
   }
   function loseDialog() {
     open('Out of gum leaves!', [
-      h('div', { class: 'hero' }, A.show(A.faces.sad, 5, 'pop')),
-      h('div', { class: 'lives' }, ...[0, 1, 2].map(() => A.show(A.dry, 3))),
+      h('div', { class: 'hero' }, A.show(A.faces.sad, 2.6, 'pop')),
+      h('div', { class: 'lives' }, ...[0, 1, 2].map(() => A.show(A.dry, 1.8))),
       h('p', { class: 'center' }, 'Take a breath and give it another go.'),
       button('Retry', 'green big', () => start(game.key, true), 'undo'),
       button('Home', 'cream', goHome),
@@ -467,17 +470,17 @@
     begin: (c) => { clearHint(); game.stroke = { add: null, changes: [] }; paint(c); },
     paint, end: endStroke, double: tryPlace, undo, swipeLine,
   });
-  $('#back').append(A.show(A.icon('back'), 1.6));
-  $('#gear').append(A.show(A.icon('gear'), 1.6));
+  $('#back').append(A.show(A.icon('back'), 1.25));
+  $('#gear').append(A.show(A.icon('gear'), 1.25));
   $('#back').addEventListener('click', press(() => { clearTimeout(game.timer); show('home'); }));
   $('#gear').addEventListener('click', press(settingsDialog));
-  $('#auto .circle').append(A.show(A.faces.calm, 1.5));
-  $('#hint .circle').append(A.show(A.icon('bulb'), 2));
-  $('#undo .circle').append(A.show(A.icon('undo'), 1.9));
+  $('#auto .circle').append(A.show(A.faces.calm, 1.05));
+  $('#hint .circle').append(A.show(A.icon('bulb'), 1.6));
+  $('#undo .circle').append(A.show(A.icon('undo'), 1.5));
   $('#auto').addEventListener('click', autoPlace);
   $('#hint').addEventListener('click', hint);
   $('#undo').addEventListener('click', undo);
-  document.querySelectorAll('.rule').forEach((el) => el.prepend(A.show(A.ruleCard(el.dataset.rule), wide() ? 1.25 : 1.05)));
+  document.querySelectorAll('.rule').forEach((el) => el.prepend(A.show(A.ruleCard(el.dataset.rule), wide() ? 1.0 : 0.85)));
   window.addEventListener('resize', () => { drawn = ''; if (!$('#home').hidden) renderHome(); else if (game) renderGame(); });
   window.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#home').hidden) renderHome(); });
   document.fonts.ready.then(layout);
