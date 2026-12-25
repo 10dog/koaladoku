@@ -7,7 +7,7 @@
   const REGIONS = [
     { name: 'pink', color: '#F8A9BC' }, { name: 'orange', color: '#FCC084' }, { name: 'yellow', color: '#FBEA88' },
     { name: 'green', color: '#B3DC8C' }, { name: 'teal', color: '#86D6CB' }, { name: 'blue', color: '#98C5F7' },
-    { name: 'purple', color: '#C3ABF2' }, { name: 'brown', color: '#CDAA8D' }, { name: 'cream', color: '#FFF3DF' },
+    { name: 'purple', color: '#C3ABF2' }, { name: 'brown', color: '#CDAA8D' }, { name: 'red', color: '#F28B82' },
   ];
 
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
