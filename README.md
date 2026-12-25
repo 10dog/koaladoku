@@ -15,4 +15,6 @@ To play on a phone on the same Wi-Fi: `node serve.js --lan`, then open `http://<
 | `js/audio.js` | Sound effects |
 | `tools/pick-seeds.js` | Re-picks campaign seeds for the difficulty ramp |
 
+When publishing a change, bump the `?v=` numbers in `index.html` so phones skip their cached copy.
+
 Keyboard: arrows move, Space/X marks, Enter places, Z undoes.
