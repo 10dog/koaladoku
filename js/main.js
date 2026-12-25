@@ -54,9 +54,9 @@
       for (const m of [c % n < n - 1 ? c + 1 : -1, c + n]) if (regions[m] !== undefined && regions[m] !== g) pairs.add(g * 9 + regions[m]);
     });
     const rgb = A.REGIONS.map((r) => [1, 3, 5].map((i) => parseInt(r.color.slice(i, i + 2), 16)));
-    const dist = (a, b) => Math.hypot(...rgb[a].map((v, i) => v - rgb[b][i]));
+    const dist = (a, b) => Math.hypot(...rgb[a].map((v, i) => v - rgb[b][i])) * (a + b === 8 && a * b === 0 ? 0.4 : 1); // pink and red look alike: keep them apart
     let best = null, bestScore = -1;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 1500; i++) {
       const order = E.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rng).slice(0, n);
       let low = 999;
       for (const p of pairs) low = Math.min(low, dist(order[Math.floor(p / 9)], order[p % 9]));
