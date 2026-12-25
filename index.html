@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF5EF">
+<title>Pandadoku</title>
+<meta name="claude:search" content="Pandadoku, a cozy pixel-art logic puzzle game with pandas. Place one panda per color, row and column with none touching, as in Star Battle, Queens or Meowdoku. Has 30 levels, a daily challenge, hints, undo and three bamboo lives, on a cream background with pastel boards.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <h1 id="logo" aria-label="Pandadoku"></h1>
+  <button id="pet" type="button" aria-label="Pet the panda"><canvas id="mascot" class="px" width="120" height="76"></canvas></button>
+  <nav id="menu"></nav>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header class="top">
+    <button id="back" class="icon-btn" type="button" aria-label="Back"></button>
+    <h2 id="title"></h2>
+    <div class="score"><span>Score</span><b id="score">0</b></div>
+    <button id="gear" class="icon-btn" type="button" aria-label="Settings"></button>
+  </header>
+  <section class="info">
+    <div id="lives" class="lives" role="img"></div>
+    <div class="rule" data-rule="color"><span>1&nbsp;Panda per color</span></div>
+    <div class="rule" data-rule="line"><span>1&nbsp;Panda per row &amp; col</span></div>
+    <div class="rule" data-rule="touch"><span>Pandas cannot touch</span></div>
+  </section>
+  <section id="area">
+    <div id="progress" role="img"></div>
+    <canvas id="board" tabindex="0" aria-label="Puzzle board. Arrow keys move, Space marks an X, Enter places a panda, Z undoes."></canvas>
+    <p id="message" role="status"></p>
+  </section>
+  <footer class="actions">
+    <button id="auto" class="btn cream" type="button"><span>Panda</span><i class="count" aria-label="charges left">3</i></button>
+    <button id="hint" class="btn yellow" type="button"><span>Hint</span></button>
+    <button id="undo" class="btn cream" type="button"><span>Undo</span></button>
+  </footer>
+</main>
+
+<dialog id="dialog"></dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/font.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/board.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

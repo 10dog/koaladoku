@@ -1,0 +1,7 @@
+{
+  "name": "pandadoku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cozy pixel-art logic puzzle with pandas",
+  "scripts": { "start": "node serve.js", "verify": "node verify.js" }
+}
