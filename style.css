@@ -37,7 +37,7 @@ canvas { display: block; }
 /* ---- unified crisp-outlined matte buttons & pills ---- */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 48px; padding: 10px 18px; border-radius: 16px; font-weight: 800;
+  min-height: 44px; padding: 9px 16px; border-radius: 16px; font-weight: 800;
   background: var(--paper); color: var(--ink);
   border: 2px solid var(--stroke);
   box-shadow: 0 3px 0 var(--lip);
@@ -57,7 +57,7 @@ canvas { display: block; }
 .pink { background: #F39AB8; border-color: #CF7694; color: #FFFFFF; box-shadow: 0 3px 0 rgba(168, 76, 108, 0.25); text-shadow: 0 1px 0 rgba(142, 62, 88, 0.28); }
 .yellow { background: #F0CF65; border-color: #C9A640; color: var(--ink); box-shadow: 0 3px 0 rgba(154, 122, 34, 0.22); }
 .cream { background: var(--paper); border-color: var(--stroke); color: var(--ink); }
-.big { min-height: 54px; font-size: 18px; }
+.big { min-height: 50px; font-size: 18px; }
 
 .icon-btn {
   width: 42px; height: 42px; border-radius: 14px; flex: none;
@@ -69,9 +69,9 @@ canvas { display: block; }
 }
 
 /* ---- home ---- */
-#home { position: relative; align-items: center; justify-content: center; gap: clamp(14px, 2.8vh, 24px); overflow-y: auto; }
+#home { position: relative; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 20px); overflow-y: auto; }
 .home-top {
-  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px;
+  position: absolute; top: max(10px, env(safe-area-inset-top)); right: 14px;
   display: flex; align-items: center; z-index: 2;
 }
 .install-pill {
@@ -86,18 +86,18 @@ canvas { display: block; }
 .install-pill:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 var(--lip); }
 .install-steps { display: grid; gap: 8px; font-size: 14px; color: var(--ink); padding: 4px 2px; }
 .install-steps p { line-height: 1.4; }
-#logo canvas { max-width: calc(100vw - 32px); height: auto !important; }
+#logo canvas { max-width: min(260px, calc(100vw - 48px)); height: auto !important; }
 #pet {
   background: var(--paper);
   border: 2px solid var(--stroke);
-  border-radius: 20px;
-  padding: 8px 10px 6px;
+  border-radius: 18px;
+  padding: 6px 8px 4px;
   box-shadow: 0 4px 0 var(--lip);
   transition: transform 0.1s ease;
 }
 #pet:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--lip); }
-#mascot { width: 256px; max-width: calc(100vw - 68px); height: auto; }
-#menu { width: min(100%, 300px); display: grid; gap: 11px; }
+#mascot { width: clamp(180px, 50vw, 232px); height: auto; }
+#menu { width: min(100%, 296px); display: grid; gap: 9px; }
 #menu .btn small { font-size: 12px; font-weight: 700; opacity: 0.92; margin-left: auto; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ver { justify-self: center; font-size: 12px; font-weight: 700; color: var(--muted); opacity: 0.72; margin-top: 2px; }

@@ -1,15 +1,15 @@
 /* Standalone PWA service worker for Koaladoku (scoped to /koaladoku/). */
-const CACHE = 'koaladoku-v1.5';
+const CACHE = 'koaladoku-v1.6';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=8',
-  './js/engine.js?v=8',
-  './js/font.js?v=8',
-  './js/sprites.js?v=8',
-  './js/audio.js?v=8',
-  './js/board.js?v=8',
-  './js/main.js?v=8',
+  './style.css?v=9',
+  './js/engine.js?v=9',
+  './js/font.js?v=9',
+  './js/sprites.js?v=9',
+  './js/audio.js?v=9',
+  './js/board.js?v=9',
+  './js/main.js?v=9',
   './manifest.webmanifest',
   './icons/icon-192.png?v=1',
   './icons/icon-512.png?v=1',

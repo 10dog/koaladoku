@@ -6,7 +6,7 @@
   const LIVES = 3, AUTOS = 3;
 
   // ---------- saved data ----------
-  const STORE = 'koaladoku:v1', VERSION = 'v1.5';
+  const STORE = 'koaladoku:v1', VERSION = 'v1.6';
   const fresh = () => ({ settings: { autoX: false, swipeLine: false, sound: true, patterns: false }, levels: {}, daily: {}, resume: {} });
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   let save = fresh();
@@ -496,7 +496,7 @@
     const isStandalone = () => standaloneQuery.matches || window.navigator.standalone === true;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     let deferredInstall = null;
-    const updateInstallBtn = () => { installBtn.hidden = isStandalone() || (!deferredInstall && !isIOS); };
+    const updateInstallBtn = () => { installBtn.hidden = isStandalone(); };
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -505,7 +505,7 @@
     });
     window.addEventListener('appinstalled', () => {
       deferredInstall = null;
-      updateInstallBtn();
+      installBtn.hidden = true;
     });
     if (standaloneQuery.addEventListener) standaloneQuery.addEventListener('change', updateInstallBtn);
     installBtn.addEventListener('click', press(async () => {
@@ -520,6 +520,13 @@
           h('div', { class: 'install-steps' },
             h('p', {}, '1. Tap the Share button in Safari.'),
             h('p', {}, '2. Tap Add to Home Screen.')),
+          button('Got it', 'green', () => dialog.close()),
+        ]);
+      } else {
+        open('Install Koaladoku', [
+          h('div', { class: 'install-steps' },
+            h('p', {}, '1. Tap your browser menu (⋮).'),
+            h('p', {}, '2. Tap Add to Home screen or Install app.')),
           button('Got it', 'green', () => dialog.close()),
         ]);
       }
